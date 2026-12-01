@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<!-- entry-test5 — the SURVEY entry (Brandon, 2026-08):
+     Entry FILM (tiered loop; Hunter's hand-drawn nameplate via #namesq) ->
+     a scroll-snap SURVEY of full-bleed section cards (HUNTER / HOUSE /
+     ARCHIVE / ABOUT) with a persistent accumulating menu spine.
+     HUNTER's "More" opens THE ROOM (lateral plate carousel);
+     HOUSE's "More" opens the HOUSE DRILL (house-drill.html in an iframe,
+     with the menu->breadcrumb clip-reveal handoff);
+     ARCHIVE's "Browse the Archive" links out to the instrument.
+     SITE (the forms/explore-3d-mock contour lens) is commented out,
+     saved for reinstatement — its driveSiteCam/stripSiteChrome code stays
+     dormant. ?place = dev placement mode. The retired pre-iframe inline
+     HOUSE flow (reading/sheet/gallery/z-driver) was purged 2026-08-22.
+     noindex + unlinked (mock). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hunter House - Home</title>
+<link rel="apple-touch-icon" href="assets/icon-180-next.png">
+<link rel="icon" type="image/png" href="assets/icon-192-next.png">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- warm the HOUSE drill's first screen (the letter sketch + plan crop) -->
+<link rel="preload" as="image" href="assets/entry/letter-elev-2.png">
+<link rel="preload" as="image" href="assets/entry/caa8-plan-crop.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  /* VOICE A — Inter Tight (the site's display face; matches the title-fly and the
+     rest of hunterhouse.org). VOICE B — JetBrains Mono (the archive register). */
+  body{background:#f6f5f5;font-family:"Inter Tight",system-ui,sans-serif;color:#1b1918}
+  #menu a:hover{color:#1b1918}
+  /* the menu — hand-lettered words, a static vertical list (appears only
+     inside a section); a dot to the RIGHT marks the active one */
+  #menu a{position:relative;display:block}
+  #menu a img.mi{height:30px;width:auto;display:block;opacity:.45;transition:opacity .35s ease}
+  #menu a:hover img.mi{opacity:.8}
+  #menu a.on img.mi{opacity:1}
+  #menu a.on{color:#1b1918}
+  #menu a.on::after{content:"";position:absolute;left:100%;top:50%;transform:translateY(-50%);
+    margin-left:12px;width:5px;height:5px;border-radius:50%;background:#1b1918}
+  /* ── SURVEY (contracted): one key-frame card per section ──────────────── */
+  #survey{position:fixed;inset:0;z-index:6;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    scroll-snap-type:none;background:#f6f5f5;-webkit-overflow-scrolling:touch}
+  /* every card PINS (sticky) and the next one rises up from the bottom to cover
+     it — a stacking deck, same effect as the pinned intro video */
+  .scard{height:100dvh;position:sticky;top:0;display:flex;align-items:center;justify-content:center}
+  .scard img{display:block}
+  /* the scroll-linked cards ride on their own compositor layer so the pinning
+     transform tracks the scroll tightly */
+  .scard[data-section="hunter"],.scard[data-section="archive"]{will-change:transform;backface-visibility:hidden}
+  /* ACT 1 runway: film + HOUSE share 200vh. HOUSE is pulled up over the film
+     (margin) and STICKS natively for the first viewport — the film (on top,
+     z:7) slides up to reveal the compositor-pinned HOUSE. No JS pin → no shimmer. */
+  #act1{position:relative;height:200dvh}
+  #act1 .scard{margin-top:-100dvh;z-index:1}   /* the one card in act1 (the reveal card) sits over the film */
+  /* PS-composed card — full-canvas layer PNGs stacked (see assets/entry/cards/<name>/).
+     Layers scale to fit so the Photoshop composition is preserved on any screen. */
+  .scard.ps{padding:0;background:#f6f5f5}   /* opaque backing so the card covers the pinned intro */
+  /* clip container so a zoomed background bleeds off the card edges, never over the captions */
+  .scard .bgclip{position:absolute;inset:0;overflow:hidden;z-index:0}
+  /* handoff 2026-08-23: legibility via two wide gradients, no visible edge, NO backing
+     rectangle -- above the photograph, below the type. Per-card strengths via vars. */
+  .scard .bgclip::after{content:""; position:absolute; inset:0; pointer-events:none; z-index:1;
+    background:
+      linear-gradient(to top,   rgba(12,10,9,var(--g-bottom,0)) 0%, rgba(12,10,9,0) 62%),
+      linear-gradient(to right, rgba(12,10,9,var(--g-left,0))   0%, rgba(12,10,9,0) 58%)}
+  .scard[data-section="hunter"] { --g-bottom:.62; --g-left:.42 }
+  .scard[data-section="house"]  { --g-bottom:.66; --g-left:.50 }
+  .scard[data-section="archive"]{ --g-bottom:.30; --g-left:.20 }
+  /* ABOUT is the light card: a light scrim from the left only */
+  .scard[data-section="about"] .bgclip::after{
+    background:linear-gradient(to right, rgba(248,247,246,.82) 0%, rgba(248,247,246,0) 58%)}
+  .scard.ps .layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;transform-origin:50% 50%}
+  /* a second background that fades in smoothly once the card is selected */
+  .scard.ps .bg2{opacity:0;transition:opacity .7s ease}
+  .scard.ps.selected .bg2{opacity:1}
+  /* full-bleed cards (a photo composition) fill the frame edge-to-edge */
+  .scard.ps.cover .layer{object-fit:cover}
+  /* SITE: the live contour lens on its dark ground (a normal card). The camera
+     tilts oblique→flat as the card enters view (see driveSiteCam). pointer-events
+     off so the survey scrolls cleanly. */
+  .scard.site-card{padding:0;background:#242220;overflow:hidden}
+  .scard.site-card .siteframe{position:absolute;inset:0;width:100%;height:100%;border:0;
+    pointer-events:none;display:block}
+  /* ── per-card image size — set each card's height (or width) independently ──
+     Edit the value on any one line to tune that card alone. */
+  .scard[data-section="hunter"]{background:#2a2622}  /* FRH-0001 photo (Rick building the deck, 1978) — full-bleed cover, light text */
+  .scard[data-section="about"]{background:#fff; --about-h:64dvh; height:var(--about-h)}   /* short card, anchored to the bottom of the deck; the bottom of Archive shows above it */
+  .scard[data-section="about"] .bgclip{overflow:hidden}   /* keep the elevation inside the white card, off the Archive above */
+  /* the shared caption form — a large sans statement beside a mono detail column.
+     Reused on every card (ABOUT foundation text · HOUSE/HUNTER/ARCHIVE image details). */
+  /* the paragraph BLOCK is centred on the card; the text inside stays LEFT-justified */
+  .about-text{position:absolute;left:50%;transform:translateX(-50%);top:46px;width:min(560px,86vw);
+    display:flex;flex-direction:column;align-items:flex-start;gap:min(3.4vh,30px);
+    text-align:left;z-index:5;color:#1b1918}
+  .at-statement{font-weight:500;
+    font-size:clamp(20px,2vw,30px);line-height:1.14;letter-spacing:-.006em;margin:0}
+  /* handoff 2026-08-23: the record pinned to the bottom-left corner (a .scard child now) */
+  .scard .at-foot{position:absolute; left:var(--menu-x); bottom:46px; z-index:5;
+    display:flex; flex-direction:column; align-items:flex-start; gap:14px;
+    font-family:'JetBrains Mono',Menlo,monospace;
+    font-size:10px; letter-spacing:.03em; line-height:1.9; color:#8d8981}
+  .at-contact a{color:#1b1918;text-decoration:underline;text-underline-offset:3px}
+  .at-meta a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+  /* over the photo cards the ink is light, with a soft shadow for legibility */
+  .scard.cover .about-text{color:#f6f5f5;text-shadow:0 1px 22px rgba(0,0,0,.6)}
+  .scard.cover .at-foot{color:rgba(246,245,245,.66); text-shadow:0 1px 22px rgba(0,0,0,.65)}
+  .scard.cover .at-contact a{color:#f6f5f5}
+  /* placement. ARCHIVE/ABOUT share --edge. HUNTER/HOUSE caption+button share the
+     name-square's LEFT EDGE so they stay in a single left column with the nametag at
+     EVERY width: --nm-x = 50vw - half (the square's left edge, width-tracking). Was
+     a hardcoded vw fraction that only lined up at one window width and drifted on
+     resize. Keep --nsq-* in sync with driveNameSquare (centred, S=min(26vh,230px)). */
+  :root{--menu-x:46px}   /* the left margin the menu sits on — ARCHIVE text/button share it */
+  .scard{--edge:12vw;
+    --nsq-half:min(13vh,115px); --nsq-off:calc(0.615 * min(26vh,230px)); --nsq-gap:34px;
+    --nm-x:calc(50vw - var(--nsq-half))}
+  .scard[data-section="hunter"]{--nm-top:calc(50vh + var(--nsq-off) - var(--nsq-half)); --nm-bot:calc(50vh + var(--nsq-off) + var(--nsq-half))}  /* architect LOW */
+  .scard[data-section="house"]{--nm-top:calc(50vh - var(--nsq-off) - var(--nsq-half)); --nm-bot:calc(50vh - var(--nsq-off) + var(--nsq-half))}  /* hunter house HIGH */
+  /* handoff 2026-08-23: statements mid-left on one 580px measure (authored breaks hold) */
+  .scard[data-section="hunter"]  .about-text{left:var(--menu-x); top:43.5vh; width:580px; right:auto; bottom:auto; transform:none}
+  .scard[data-section="house"]   .about-text{left:var(--menu-x); top:46.9vh; width:580px; right:auto; bottom:auto; transform:none}
+  .scard[data-section="archive"] .about-text{left:var(--menu-x); top:45.9vh; width:580px; right:auto; bottom:auto; transform:none}
+  .scard[data-section="about"]   .about-text{left:var(--menu-x); top:26.2vh; width:580px; right:auto; bottom:auto; transform:none}
+  .scard[data-section="hunter"] .at-statement{font-size:30px}
+  .scard[data-section="about"] .at-statement{font-size:27px}
+  /* (the per-card button placements are gone -- the button lives bottom-right, see .enter-cue) */
+  /* Archive foreground scroll-fade tracks the scroll directly — no opacity transition,
+     so the caption and button fade at the SAME rate (the button's default .3s made it lag) */
+  .scard[data-section="hunter"] .enter-cue,  .scard[data-section="hunter"] .about-text,
+  .scard[data-section="house"] .enter-cue,   .scard[data-section="house"] .about-text,
+  .scard[data-section="archive"] .enter-cue, .scard[data-section="archive"] .about-text{transition:none}
+  /* background-image framing (?place: pan/fit/zoom) */
+  .scard[data-section="hunter"]  .layer{object-position:0.7% 46.4%; object-fit:cover}
+  .scard[data-section="house"]   .layer{object-position:0.9% 53.8%; object-fit:cover}
+  .scard[data-section="archive"] .layer{object-position:12.9% 49.6%; object-fit:cover}
+  .scard[data-section="about"]   .layer{object-position:108% 118%; object-fit:contain; transform-origin:100% 100%; transform:none}   /* handoff: the elevation lower-right; statement takes the upper-left field */
+  /* the film INTRO panel — first in the survey scroll.
+     It sits ON TOP (z above the cards) and is slid UP by scroll (see driveReveal),
+     revealing the HOUSE card already in place beneath it — a reveal, not a cover.
+     overflow:hidden clips the static nameblock as the film's rising edge passes it. */
+  #svid{height:100dvh;position:sticky;top:0;overflow:hidden;background:#1b1918;cursor:pointer;
+    z-index:7;will-change:transform}
+  #svid video{width:100%;height:100%;object-fit:cover;display:block}
+  /* entry title = Hunter's hand-lettered nameblock (image) */
+  #svid .vname{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);height:min(58vh,660px);width:auto;will-change:transform}
+  /* persistent name-square: film shows both stacked (nameblock); then the top
+     leaves and the architect square rises to centre (HUNTER), swapping in place
+     to HUNTER HOUSE (HOUSE). Small fixed size; only translateY + opacity move. */
+  #namesq{position:fixed;inset:0;z-index:7;pointer-events:none}
+  #film-title{display:none}   /* typeset title hidden 2026-08-17 — the hand-drawn nameplate (#namesq) is the entry mark; recall the typeset title by DELETING this one line */
+  /* typeset title on the film — T12: JetBrains Mono, 52px, medium, wide-tracked,
+     just HUNTER HOUSE, centred on the image (fluid size wraps/shrinks on mobile) */
+  #film-title{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;text-align:center;
+    white-space:normal;pointer-events:none;will-change:opacity;line-height:1.14;
+    font-family:'JetBrains Mono',Menlo,monospace;font-weight:500;font-size:clamp(26px,5.2vw,52px);
+    letter-spacing:.40em;padding-left:.40em;text-transform:uppercase;
+    color:rgba(246,245,245,.96);text-shadow:0 1px 16px rgba(0,0,0,.5)}
+  #namesq .nsq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(26vh,230px);height:min(26vh,230px);opacity:0;will-change:transform,opacity}
+  #namesq .nsq img{width:100%;height:100%;object-fit:contain;display:block;
+    filter:drop-shadow(0 1px 8px rgba(0,0,0,.5));transition:transform .3s cubic-bezier(.4,0,.2,1),filter .3s}
+  /* squares are the FILM title only now (removed on HUNTER/HOUSE) — not interactive */
+  #namesq .nsq .nsq-hint{display:none}
+  /* the MENU — a single accumulating stack. Each title rides UP anchored to its
+     card as the card comes into view, then DOCKS at its top-left slot and stays
+     (a sticky that never releases). top is driven per-scroll in JS; opacity fades. */
+  #menu{position:fixed !important;top:0 !important;left:0 !important;right:auto !important;bottom:auto !important;
+    transform:none !important;display:block !important;padding:0 !important;gap:0 !important;
+    opacity:1 !important;pointer-events:none !important;z-index:9;transition:opacity .4s ease}
+  #menu.mhide{opacity:0 !important}   /* the nav is hidden on the ABOUT endpoint */
+  #menu a{position:fixed;left:var(--menu-x,46px);top:46px;padding:0 !important;white-space:nowrap;text-decoration:none;
+    font-weight:700;font-size:28px;letter-spacing:.03em;text-transform:uppercase;
+    color:#1b1918;opacity:0;pointer-events:auto}
+  /* colour AND dim are set PER-LABEL in setSurveyActive — an INSTANT swap at the card
+     edge (no transitions), tracking whatever card is painted behind each label */
+  #menu a img.mi{opacity:1}   /* (dead while labels are text — kept for a quick swap-back) */
+
+  /* ── THE ROOM (1C): a full-bleed lateral takeover for the deep sections
+        (HOUSE, HUNTER). Slides in from the right; inside you page horizontally
+        through plates (3b). Vertical stays reserved for sections — the survey
+        scroll is frozen while a room is open. Close = × / Esc / swipe. ──────── */
+  #room{position:fixed;inset:0;z-index:20;background:#f6f5f5;color:#1b1918;
+    transform:translateX(100%);transition:transform .52s cubic-bezier(.4,0,.2,1);
+    will-change:transform;pointer-events:none;overflow:hidden}
+  #room.open{transform:translateX(0);pointer-events:auto}
+  .room-track{position:absolute;inset:0;display:flex;height:100%;
+    transition:transform .5s cubic-bezier(.4,0,.2,1);will-change:transform}
+  .plate{flex:0 0 100%;width:100%;height:100%;position:relative;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;display:flex;flex-direction:column;
+    align-items:flex-start;justify-content:center;text-align:left;
+    padding:8vh 6vw 8vh var(--menu-x);box-sizing:border-box}   /* text column on the menu/archive left margin */
+  /* the text column is centred as a block; the text inside stays left-justified
+     (shared width → the blocks share a left edge instead of ragged-centring) */
+  .plate .pk,.plate .pt,.plate .pb,.plate .pq,.plate .pqa{width:min(680px,100%)}
+  .plate.img{padding:0;align-items:stretch;justify-content:stretch;background:#111}
+  .plate .pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .plate.img::after{content:"";position:absolute;left:0;right:0;bottom:0;height:44%;z-index:1;
+    background:linear-gradient(to top,rgba(0,0,0,.52),rgba(0,0,0,0));pointer-events:none}
+  .plate .pcap{position:absolute;left:50%;transform:translateX(-50%);bottom:8vh;z-index:2;
+    width:min(560px,80vw);text-align:left;
+    font-family:'JetBrains Mono',Menlo,monospace;font-size:11px;letter-spacing:.02em;line-height:1.85;
+    color:#f6f5f5;text-shadow:0 1px 22px rgba(0,0,0,.6)}
+  .plate .pk{font-family:'JetBrains Mono',Menlo,monospace;font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:#a8a59c;margin:0 0 20px}
+  .plate .pt{font-weight:500;font-size:clamp(26px,3vw,38px);line-height:1.06;letter-spacing:-.012em;
+    color:#1b1918;margin:0 0 22px}
+  .plate .pb{font-weight:500;font-size:clamp(17px,1.5vw,22px);line-height:1.45;
+    color:#1b1918;margin:0}   /* audit: leading 1.25→1.45 + base ink -- reads as prose, matches the HOUSE register */
+  .plate .pq{font-weight:500;font-size:clamp(20px,2.4vw,32px);
+    line-height:1.18;letter-spacing:-.006em;color:#1b1918;margin:0 0 20px}
+  .plate .pqa{font-family:'JetBrains Mono',Menlo,monospace;font-size:11px;letter-spacing:.06em;
+    text-transform:uppercase;color:#76726a}
+  /* controls live in the top-right "control corner"; the pager sits bottom-centre */
+  .room-x{position:fixed;top:26px;right:28px;z-index:22;width:40px;height:40px;border:0;border-radius:50%;
+    background:rgba(27,25,24,.06);color:#1b1918;font-size:22px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:background .2s}
+  .room-x:hover{background:rgba(27,25,24,.14)}
+  /* HOUSE drill-down: full-bleed iframe of the HOUSE reading mechanic, X to close */
+  #house-drill{position:fixed;inset:0;z-index:24;background:#f6f5f5;
+    transform:translateX(100%);transition:transform .52s cubic-bezier(.4,0,.2,1);   /* slides in from the RIGHT */
+    will-change:transform;pointer-events:none;overflow:hidden}
+  #house-drill.open{transform:translateX(0);pointer-events:auto}
+  #house-drill iframe{width:100%;height:100%;border:0;display:block}
+  /* the HUNTER HOUSE breadcrumb replaces the × — EXACTLY the menu's HUNTER + HOUSE:
+     same font (JetBrains Mono 28/700, .03em, uppercase), same left margin (--menu-x),
+     same stacked dock positions (top 32 / 64), same colours (HUNTER grey INK @ DIM .34,
+     HOUSE black). It is the DARK copy that sits over the menu; it's clip-revealed to
+     only show where the sliding panel has already covered — so each letter inks from
+     the light menu to the dark crumb exactly as the panel edge sweeps past it (JS). */
+  #hd-crumb .hc-a, #hd-crumb .hc-b{position:fixed;left:var(--menu-x,46px);z-index:26;white-space:nowrap;cursor:pointer;padding:6px 10px 6px 0;
+    font-family:'JetBrains Mono',Menlo,monospace;font-weight:700;font-size:28px;letter-spacing:.03em;
+    text-transform:uppercase;color:#1b1918;pointer-events:none;
+    -webkit-clip-path:inset(-6px -8px -6px 100%);clip-path:inset(-6px -8px -6px 100%)}   /* hidden until the panel edge reveals it */
+  #hd-crumb .hc-a{top:32px;opacity:1}     /* HUNTER — black, one colour with HOUSE (2026-11-02: the two-tone read oddly) */
+  #hd-crumb .hc-b{top:64px;opacity:1}      /* HOUSE — black */
+  body.room-open #hd-crumb .hc-a, body.room-open #hd-crumb .hc-b{pointer-events:auto}
+  /* inside the HUNTER drill the crumb reads just HUNTER (black); HOUSE hidden */
+  body.drill-hunter #hd-crumb .hc-a{opacity:1}
+  body.drill-hunter #hd-crumb .hc-b{display:none}
+  .room-pager{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:22;
+    display:flex;align-items:center;gap:18px;font-family:'JetBrains Mono',Menlo,monospace;
+    font-size:12px;letter-spacing:.1em;color:#76726a;user-select:none}
+  .room-pager button{border:0;background:none;color:#1b1918;font-size:20px;line-height:1;cursor:pointer;
+    padding:6px 8px;opacity:.7;transition:opacity .2s}
+  .room-pager button:hover{opacity:1}
+  .room-pager button:disabled{opacity:.22;cursor:default}
+  body.room-open #menu{pointer-events:none}   /* nav suspended, but kept visible so the panel edge sweeps over it (menu → crumb hands off, no fade); the opaque panel covers it once open */
+  /* handoff 2026-08-23: the MORE cue — a mono label led in by a rule, bottom-right
+     corner (opposite the record). No box, no pill. */
+  .enter-cue{position:absolute; right:46px; bottom:48px; top:auto; left:auto; transform:none; z-index:6;
+    display:inline-flex; align-items:center; gap:16px; padding:0; border:0;
+    font-family:'JetBrains Mono',Menlo,monospace; font-weight:500;
+    font-size:13px; letter-spacing:.22em; text-transform:uppercase;
+    color:#1b1918; pointer-events:none; transition:opacity .3s}
+  .enter-cue::before{content:""; width:56px; height:1.5px; background:currentColor; display:block}
+  .enter-cue::after{content:"+"; font-size:15px; font-weight:400; letter-spacing:0; line-height:1}
+  /* ARCHIVE leaf: same button, but a REAL link out to the instrument (↗, not +) */
+  .enter-cue.leaf{pointer-events:auto;cursor:pointer;text-decoration:none}
+  /* HUNTER/HOUSE MORE buttons — the click target (squares removed on these cards) */
+  .scard[data-section="hunter"] .enter-cue,
+  .scard[data-section="house"]  .enter-cue{pointer-events:auto;cursor:pointer}
+  .enter-cue.leaf::after{content:"↗";font-size:15px}
+  /* fade a button out while it overlaps the docked menu labels (JS collision check) */
+  .enter-cue.cue-hidden{opacity:0 !important;pointer-events:none !important}
+  /* on the ABOUT endpoint the bottom of Archive shows above the card, but its Browse
+     button should not — hide it there */
+  body.sec-about .scard[data-section="archive"] .enter-cue{opacity:0;pointer-events:none}
+  .scard.cover .enter-cue{color:#f6f5f5;text-shadow:0 1px 22px rgba(0,0,0,.65);
+    background:none;backdrop-filter:none;-webkit-backdrop-filter:none}   /* the gradient scrim does the legibility work now */
+  @media (max-width:767px){
+    .plate{padding:12vh 26px}
+    .plate .pcap{left:26px;max-width:82vw;transform:none}
+  }
+  /* ── MOBILE entry layout: name-square centred + smaller in the upper area
+     (driveNameSquare mirrors size + LS=0); captions drop full-width below. ── */
+  @media (max-width:767px){
+    /* no hover on touch — show the square's frame persistently so it reads as tappable
+       (the "Enter" hint is skipped here; it would collide with the caption below) */
+    body.sec-hunter #namesq .nsq-arch::after,
+    body.sec-house  #namesq .nsq-hh::after{opacity:.75;transform:scale(1)}
+    /* ── ONE knob: the shared left edge. The menu links AND every caption/button
+       align to --menu-x, so changing this single value moves them together. ── */
+    html{ --menu-x:46px }
+    #namesq .nsq{top:50%;width:min(29vh,200px);height:min(29vh,200px)}   /* centred vertically on mobile */
+    .scard[data-section="hunter"] .at-statement,
+    .scard[data-section="house"]  .at-statement,
+    .scard[data-section="archive"] .at-statement,
+    .scard[data-section="about"]  .at-statement{font-size:19px}   /* one size across all cards on mobile */
+    .scard[data-section="about"] .at-statement{max-width:none !important}
+    /* ── composed mobile layout (?place · MOBILE save). All lefts = --menu-x. ── */
+    .scard[data-section="hunter"] .about-text { left:var(--menu-x) !important; top:67.70dvh !important; width:370px !important; right:auto !important; bottom:auto !important; transform:none !important }
+    .scard[data-section="house"]  .about-text { left:var(--menu-x) !important; top:72.81dvh !important; width:430px !important; right:auto !important; bottom:auto !important; transform:none !important }
+    .scard[data-section="archive"] .about-text { left:var(--menu-x) !important; top:32.73dvh !important; width:343px !important; right:auto !important; bottom:auto !important; transform:none !important }
+    .scard[data-section="about"]  .about-text { left:var(--menu-x) !important; top:12.32dvh !important; width:430px !important; right:auto !important; bottom:auto !important; transform:none !important; flex-direction:column !important }
+    /* handoff 2026-08-23: buttons bottom-right on mobile too */
+    .scard[data-section="hunter"] .enter-cue,
+    .scard[data-section="house"]  .enter-cue,
+    .scard[data-section="archive"] .enter-cue{
+      left:auto !important; right:26px !important; top:auto !important; bottom:40px !important; transform:none !important;
+      font-size:12px !important}
+    .enter-cue::before{width:36px}
+    #film-cite { left:2.02vw !important; top:95.84vh !important; right:auto !important; bottom:auto !important; transform:none !important; font-size:10px !important }
+    .scard[data-section="hunter"] .layer { object-position:0.7% 46.4% !important; object-fit:cover !important }
+    .scard[data-section="house"]  .layer { object-position:87.5% 49.1% !important; object-fit:cover !important }
+    .scard[data-section="archive"] .layer { object-position:12.9% 49.6% !important; object-fit:cover !important }
+    .scard[data-section="about"]  .layer { object-position:50.0% 100.0% !important; object-fit:contain !important; transform:scale(1.15) !important }
+    .scard[data-section="about"] { --about-h:64dvh !important }
+    /* (2026-11-02) phones: a statement is never wider than the screen (the composed
+       430/370px widths overflowed a 390px phone); max-width wins over the width */
+    .scard[data-section="hunter"] .about-text,
+    .scard[data-section="house"]  .about-text,
+    .scard[data-section="archive"] .about-text,
+    .scard[data-section="about"]  .about-text { max-width:calc(100vw - var(--menu-x) - 26px) !important }
+    /* phones: MORE / Browse the Archive sits directly under each card's statement
+       (moved there by JS); the records keep their bottom-left corner. */
+    .scard[data-section="hunter"]  .about-text .enter-cue,
+    .scard[data-section="house"]   .about-text .enter-cue,
+    .scard[data-section="archive"] .about-text .enter-cue {
+      position:static !important; left:auto !important; right:auto !important; top:auto !important; bottom:auto !important;
+      align-self:flex-start; margin-top:2px }
+    .scard[data-section="archive"] .at-statement br { display:none }   /* the desktop line break orphaned "drawings," */
+    /* ABOUT: the details flow directly under the statement (moved there by JS), clear of the drawing */
+    .scard[data-section="about"] .about-text .at-foot { position:static !important; margin-top:4px }
+  }
+</style>
+<!-- ═══ e5-type-warm (removable in one deletion) ═══
+     Two-register system (v3). Delete this whole block to revert.
+       STRUCTURE -- Helvetica Bold, caps, letterspaced (Hunter's 1986 portfolio
+                   idiom): entry title, menu, section titles, flight, breadcrumb,
+                   enter cues, wordmark.
+       VOICE     -- Inter Tight (the HOUSE prose font): card statements, reading
+                   passages, bio, room plates. Left to the base CSS -- the serif
+                   (Newsreader) VOICE override was removed v1.86 so these render in
+                   the same Inter Tight as the HOUSE drill-down.
+       RECORD    -- JetBrains Mono (unchanged in place): IDs, credits, cites.
+     Sizes + letter-spacing on the flight/menu/crumb/title chain are left EXACTLY
+     as they were on purpose -- only family + weight change -- so the title-flight
+     and menu->breadcrumb clip-reveal geometry is untouched. No markup, no JS. -->
+<style id="e5-type-warm">
+  /* ── STRUCTURE — Helvetica Bold, caps ───────────────────────────────
+     family + weight only on the animated chain; geometry untouched. */
+  #menu a,
+  #hd-crumb .hc-a, #hd-crumb .hc-b{
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-weight:700;
+  }
+  /* (.enter-cue removed from this group, rev A 2026-08-23 -- the button is the
+     rule-led JetBrains Mono label per the card handoff; this override was
+     silently forcing it into Helvetica) */
+  /* the entry title on the film — bigger, wider, Hunter's portfolio idiom */
+  #film-title{
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-weight:700;
+    font-size:7.9vw;
+    letter-spacing:.2em;
+    padding-left:.2em;
+    white-space:nowrap;
+  }
+</style>
+</head>
+<body>
+<!-- Persistent name-square: reconstructs the nameblock on the film, then the top square leaves
+     and the architect square travels to a badge (HUNTER); swaps to HUNTER HOUSE on HOUSE; fades after. -->
+<div id="namesq" aria-hidden="true">
+  <div class="nsq nsq-arch" data-section="hunter" role="button" tabindex="-1" aria-label="Enter Hunter"><img src="assets/entry/square-architect.png" alt=""><span class="nsq-hint">Enter&nbsp;↗</span></div>
+  <div class="nsq nsq-hh" data-section="house" role="button" tabindex="-1" aria-label="Enter House"><img src="assets/entry/square-hunterhouse.png" alt=""><span class="nsq-hint">Enter&nbsp;↗</span></div>
+</div>
+<!-- typeset title on the film (menu font) — replaces the hand-drawn nameblock -->
+<div id="film-title" aria-hidden="true">Hunter House</div>
+<nav id="menu" aria-label="Site" style="position:fixed;top:0;left:0;right:0;z-index:8;display:flex;justify-content:center;padding:18px 34px;font-family:'JetBrains Mono',Menlo,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(27,25,24,.62);transform:translateY(-110%);opacity:0;will-change:transform,opacity">
+  <!-- ARIAL-bold text labels (was hand-lettered PNGs — img.mi kept in CSS for a quick swap-back) -->
+  <a data-section="hunter" tabindex="0" style="cursor:pointer" aria-label="Hunter">Hunter</a>
+  <a data-section="house" tabindex="0" style="cursor:pointer" aria-label="House">House</a>
+  <!-- SITE removed (saved for reinstatement): <a data-section="site" style="padding:0;cursor:pointer" aria-label="Site"><img class="mi" src="assets/entry/title-site.png" alt="Site"></a> -->
+  <a data-section="archive" tabindex="0" style="cursor:pointer" aria-label="Archive">Archive</a>
+  <a data-section="about" tabindex="0" style="cursor:pointer" aria-label="About">About</a>
+</nav>
+
+<!-- ── SURVEY: one contracted key-frame card per section (scroll for the whole
+     architecture); click / menu enters a section in place. ── -->
+<div id="survey" aria-label="Project survey">
+  <!-- ACT 1: the film + HOUSE share one 200vh runway. HOUSE sticks natively
+       (compositor-pinned) beneath the film; the film slides up over it (JS) to
+       reveal it. Pinning HOUSE in CSS, not JS, kills the seg0 shimmer. -->
+  <div id="act1">
+  <section id="svid" title="Enter">
+    <video class="tier-vid" autoplay muted loop playsinline poster="assets/entry/entry-still.jpg?v=7"></video>
+    <!-- REVERT vname: nameblock now driven by #namesq below. Restore this img + delete #namesq to go back:
+    <img class="vname" src="assets/entry/nameblock-1970-v3.png" alt="Hunter House · Victoria B.C. · 1970 · Ric Hunter Architect"> -->
+    <div id="film-cite" style="display:none;position:absolute;left:2.02vw;top:95.84vh;z-index:2;font-family:'JetBrains Mono',Menlo,monospace;font-size:10px;letter-spacing:.06em;color:rgba(246,245,245,.62);pointer-events:none">Film Excerpt · 2026</div>
+  </section>
+  <!-- HUNTER: revealed first (in #act1) so the menu reads HUNTER · HOUSE · ARCHIVE.
+       PS-composed full-bleed card (assets/entry/cards/hunter/) -->
+  <section class="scard ps cover" data-section="hunter">
+    <div class="bgclip"><img class="layer" src="assets/entry/cards/hunter/BACKGROUND.jpg?v=8" alt="Richard Hunter building the deck of his house, 1978"></div>
+    <div class="about-text">
+      <p class="at-statement">Richard Morrow Hunter,<br>Architect. 1930 – 2023.<br><br>Fifty years designing one house.</p>
+    </div>
+    <div class="at-foot">
+      <div class="at-meta">HH-FRH-0001, Ric building the Choom, 1978<br>Photograph, Frances Hunter Collection</div>
+    </div>
+    <div class="enter-cue">More</div>
+  </section>
+  </div><!-- /#act1 -->
+  <!-- HOME: PS-composed layer-stack card (assets/entry/cards/home/) -->
+  <section class="scard ps cover" data-section="house">
+    <div class="bgclip"><img class="layer" src="assets/entry/cards/home/BACKGROUND.jpg?v=4" alt=""></div>
+    <div class="about-text">
+      <p class="at-statement">A Cottage for Ric and Frances Hunter.<br>Built 1970; Extended 1991; 2018.</p>
+    </div>
+    <div class="at-foot">
+      <div class="at-meta">HH-FRH-0008, Frances in front of House, 1977<br>Photograph, Frances Hunter Collection</div>
+    </div>
+    <div class="enter-cue">More</div>
+  </section>
+  <!-- SITE section removed (saved for reinstatement); the driveSiteCam/scrollcam code + forms/explore-3d-mock lens stay dormant. To restore, uncomment this + the SITE menu item:
+  <section class="scard site-card dark-card" data-section="site">
+    <iframe id="siteframe" class="siteframe" src="forms/explore-3d-mock.html?intro=0&extendw=1&scrollcam=1&v=38" title="Hunter House site — contour plan" allow="fullscreen" loading="lazy"></iframe>
+  </section>
+  -->
+  <!-- ARCHIVE: the studio nameblock on black -->
+  <section class="scard ps cover" data-section="archive">
+    <div class="bgclip"><img class="layer" src="assets/entry/cards/archive/nameblock.jpg?v=2" alt="Richard Hunter Architect — studio nameblock"></div>
+    <div class="about-text">
+      <p class="at-statement">The full record of the house : drawings, <br>photographs, and correspondence.</p>
+    </div>
+    <div class="at-foot">
+      <div class="at-meta">HH-HHC-0115, Richard Hunter · Architect, 1986<br>Portfolio Cover, Hunter House Collection</div>
+    </div>
+    <a class="enter-cue leaf" href="browse.html" target="_blank" rel="noopener">Browse the Archive</a>
+  </section>
+  <!-- ABOUT: coloured elevation of the house among the firs + foundation text -->
+  <section class="scard ps" data-section="about">
+    <div class="bgclip"><img class="layer" src="assets/entry/cards/about/BACKGROUND.jpg" alt="Elevation of the house among the firs"></div>
+    <div class="about-text">
+      <p class="at-statement">The Hunter House Foundation stewards the residence at 203 Goward Road and the archive of its construction, opening the record to scholars, students, and the public.</p>
+    </div>
+    <div class="at-foot">
+      <div class="at-meta">Established 2026 · Victoria, British Columbia<br>not-for-profit</div>
+      <div class="at-contact"><a href="mailto:contact@hunterhouse.org">contact@hunterhouse.org</a><br>203 Goward Road · Saanich · British Columbia</div>
+    </div>
+  </section>
+</div>
+<!-- THE ROOM (1C lateral takeover) — track of plates is built per section in JS -->
+<div id="room" aria-label="Section" aria-hidden="true">
+  <div class="room-track" id="room-track"></div>
+  <button class="room-x" id="room-x" aria-label="Close">×</button>
+  <div class="room-pager"><button id="room-prev" aria-label="Previous">‹</button><span><span id="room-n">1</span> / <span id="room-m">1</span></span><button id="room-next" aria-label="Next">›</button></div>
+</div>
+<!-- HOUSE drill-down: the entry-test2 HOUSE reading mechanic, hosted in an iframe -->
+<div id="house-drill" aria-label="House" aria-hidden="true">
+  <iframe id="hd-frame" title="The House" src="about:blank"></iframe>
+</div>
+<div id="hd-crumb" role="button" tabindex="0" aria-label="Back to the survey"><span class="hc-a">Hunter</span><span class="hc-b">House</span></div>
+<div id="ver" style="position:fixed;right:12px;bottom:10px;z-index:9;font-family:'JetBrains Mono',Menlo,monospace;font-size:10px;letter-spacing:.06em;color:rgba(255,255,255,.9);background:#000;padding:3px 7px;border-radius:4px;pointer-events:none">e5-v2.38</div>
+
+<script>
+// entry-test5 — the survey entry: film card + scroll-snap section cards,
+// the accumulating menu spine, the room carousel and the HOUSE drill iframe.
+// (The retired pre-iframe inline HOUSE flow — z-driver, reading, sheet,
+// gallery — was purged 2026-08-22; it lives in git history.)
+(function () {
+  var menuLinks = Array.prototype.slice.call(document.querySelectorAll("#menu a"));
+  // strip the SITE lens's own HUD/chrome so only the contour model shows (same-origin)
+  (function stripSiteChrome() {
+    var f = document.getElementById("siteframe");
+    if (!f) return;
+    function strip() {
+      try {
+        var d = f.contentDocument; if (!d || !d.head) return;
+        var st = d.getElementById("hh-entry-strip");
+        if (!st) { st = d.createElement("style"); st.id = "hh-entry-strip"; d.head.appendChild(st); }
+        st.textContent = "#intro,.hud,.crumbs,.bar,.backbtn,.topbtn,.hint,.orbithint,.i-stand,.i-ctrls,.i-prov,.mock-tag,.wordmark{display:none !important}";
+      } catch (e) {}
+    }
+    f.addEventListener("load", function () { strip(); setTimeout(strip, 400); setTimeout(strip, 1500); });
+    strip();
+  })();
+  // tier-ladder climb REMOVED (audit 2026-08-22): #sheet-img and #caa18-img belong to
+  // the retired inline HOUSE flow (display:none) -- the ladder was silently downloading
+  // the 2000px + 3840px tiers (multi-MB) for images that never show.
+
+  // ── survey state ────────────────────────────────────────────────────────
+  var mode = "survey";                 // always "survey" — the room/drill overlay on top of it
+  // ── the survey: one scroll / swipe = one card (full-page paging) ─────────
+  var surveyEl = document.getElementById("survey");
+  var pages = [document.getElementById("svid")];
+  document.querySelectorAll("#survey .scard").forEach(function (c) { pages.push(c); });
+  // every page's scroll STOP is a whole viewport (0,V,2V,3V,4V) — read it this way
+  // rather than offsetTop, since ACT 1 nests svid+HOUSE (their offsetTop is local).
+  function stopOf(i) { return Math.min(i * window.innerHeight, surveyEl.scrollHeight - window.innerHeight); }   // cap at max scroll so the short ABOUT card is reachable
+  var pageIdx = 0, paging = false;
+  var vname = document.querySelector("#svid .vname");
+  var filmTitleEl = document.getElementById("film-title");
+  // top-left nav: labels stack in as you scroll the cards. Menu item i belongs
+  // to card page i+1 (page 0 is the film). Current = full, past = dimmed, later = hidden.
+  // the menu collects items as you scroll: each label appears once you reach its
+  // card and PERSISTS (single instance). Current section full, earlier ones dimmed.
+  var DIM = 0.34;
+  var ROW0 = 32, ROWSTEP = 32;   // dock position of the top item; step = body line-height (28px × 1.14 ≈ 32)
+  function setSurveyActive() {
+    var inSurvey = (mode === "survey");
+    var st = inSurvey ? surveyEl.scrollTop : 0;
+    var here;
+    if (inSurvey) {                                    // current card = last one whose top we've passed
+      here = 0;
+      for (var k = 0; k < pages.length; k++) { if (stopOf(k) <= st + 2) here = k; }
+    } else {
+      here = menuLinks.findIndex(function (a) { return a.dataset.section === mode; }) + 1;
+    }
+    // dark cards (white ink): the film · the HUNTER photo · the ARCHIVE black field
+    var DARK = { hunter: 1, house: 1, archive: 1 }, INK = "#1b1918", PAPER = "#f6f5f5", V = window.innerHeight;
+    // the Hunter accent red for the ACTIVE label -- MUST invert with the ground
+    // (handoff 2026-08-23: #c4826e is 2.9:1 on the white ABOUT card -- below the
+    // 3:1 floor -- so the light card takes the light-mode red). Values = the
+    // light.css tokens: html.dark --red / :root --red.
+    var RED_DARK = "#c4826e", RED_LITE = "#8b3a2a";
+    function pDark(k) { var p = pages[k]; return (k === 0) || !!(p && p.dataset && DARK[p.dataset.section]) ||
+                        !!(p && p.classList && p.classList.contains("dark-card")); }
+    var onDark = pDark(here);
+    // topmost card INDEX painted at viewport-y (mirrors driveReveal's motion + z-order).
+    // Both the ink AND the dim key off this at the same instant the edge crosses the
+    // label: once a LATER card covers it, it's past → straight to dim (no white flash).
+    function topCardAt(y) {
+      var sv = Math.min(st, V);
+      if (y >= -sv && y < V - sv) return 0;                          // the film, on top during the reveal
+      var t1 = (st <= V ? 0 : V - st), t2 = (st <= 2 * V ? 2 * V - st : 0), t3 = 3 * V - st, t4 = 4 * V - st;
+      if (t4 <= y && y < t4 + V) return 4;                           // topmost first: about → archive → house → hunter
+      if (t3 <= y && y < t3 + V) return 3;
+      if (t2 <= y && y < t2 + V) return 2;
+      if (t1 <= y && y < t1 + V) return 1;
+      return here;
+    }
+    // progress leaving the CURRENT card toward the next — drives a smooth fade of the
+    // current label to grey (e.g. ARCHIVE fading as the page transitions to ABOUT)
+    var pLeave = 0;
+    if (here < pages.length - 1) { var _lo = stopOf(here), _hi = stopOf(here + 1); if (_hi > _lo) pLeave = Math.max(0, Math.min(1, (st - _lo) / (_hi - _lo))); }
+    menuLinks.forEach(function (a, i) {
+      var n = i + 1;                                   // this label's card page (pages[n])
+      var dock = ROW0 + i * ROWSTEP;                   // its final slot in the stack
+      if (inSurvey) {
+        var cardTop = n * V - st;                      // RAW viewport stop (uncapped) so a label stays off-screen until its card is actually reached
+        var ytop = Math.max(dock, cardTop + ROW0);     // ride anchored to the card, never below the dock — the short bottom-anchored ABOUT card keeps ITS label at its own top (black on the white card), not up in the grey stack
+        a.style.top = ytop + "px";
+        var m = topCardAt(ytop + 10);                  // the card actually behind this label
+        var isActive = (n === here);                   // ONLY the active label takes the red (inverting per ground)
+        a.style.color = isActive ? (pDark(m) ? RED_DARK : RED_LITE) : (pDark(m) ? PAPER : INK);
+        a.style.opacity = (m > n || n < here) ? DIM : (n === here ? 1 - (1 - DIM) * pLeave : 1);   // past → grey; the CURRENT label fades to grey by pLeave as you scroll to the next (ARCHIVE → ABOUT)
+      } else {
+        a.style.top = dock + "px";
+        a.style.color = (n === here) ? (onDark ? RED_DARK : RED_LITE) : (onDark ? PAPER : INK);
+        a.style.opacity = (n > here) ? 0 : (n === here ? 1 : DIM);
+      }
+    });
+    updateCueCollision();
+    // mark the active section so ONLY its name-square is interactive/hoverable
+    var curSec = (pages[here] && pages[here].dataset) ? pages[here].dataset.section : "";
+    document.body.classList.toggle("sec-hunter", curSec === "hunter");
+    document.body.classList.toggle("sec-house", curSec === "house");
+    document.body.classList.toggle("sec-about", curSec === "about");   // hides the Archive Browse button (see CSS)
+  }
+  // Hide any enter-cue button while its box overlaps a VISIBLE docked menu label.
+  // Both share the same left edge, so as the archive card slides up into the ABOUT
+  // transition the "Browse the Archive" button rises through the menu stack —
+  // fade it out for the moments it collides, restore it once it's clear.
+  var allCues = Array.prototype.slice.call(document.querySelectorAll(".enter-cue"));
+  function updateCueCollision() {
+    var rects = [];
+    menuLinks.forEach(function (a) {
+      if (parseFloat(a.style.opacity || "0") < 0.03) return;   // ignore fully-faded labels
+      rects.push(a.getBoundingClientRect());
+    });
+    allCues.forEach(function (cue) {
+      var c = cue.getBoundingClientRect();
+      if (c.width === 0 || c.height === 0) { cue.classList.remove("cue-hidden"); return; }
+      var hit = rects.some(function (r) {
+        return !(c.right < r.left || c.left > r.right || c.bottom < r.top || c.top > r.bottom);
+      });
+      cue.classList.toggle("cue-hidden", hit);
+    });
+  }
+  // drive the SITE lens camera by scroll: oblique+zoomed-in at the top of the tall
+  // site section → flat top-down + zoomed-out at the bottom
+  var siteCard = document.querySelector(".scard.site-card");
+  function driveSiteCam() {
+    if (!siteCard) return;
+    var vh = window.innerHeight;
+    var cardTop = siteCard.offsetTop - surveyEl.scrollTop;   // the card's top edge in the viewport
+    // 0 (oblique) when the top edge is at the viewport bottom (just appearing),
+    // 1 (flat) when the card fully fills the frame
+    var p = Math.max(0, Math.min(1, 1 - cardTop / vh));
+    try {
+      var w = document.getElementById("siteframe").contentWindow;
+      if (w && w.__v && w.__v.setScrollPose) w.__v.setScrollPose(p);
+    } catch (e) {}
+  }
+  // ONE scroll animator for the survey (e5-v2.31). Native scrollTo({behavior:"smooth"})
+  // can silently land instantly (browser/OS settings, headless), which made settles and
+  // page changes JUMP. Every programmatic move now runs here, on one rAF, so nothing
+  // competes. ease "out" = starts at speed (a settle continuing your scroll);
+  // "inout" = a page change from rest (menu, trackpad swipe).
+  var _gRaf = 0;
+  // interrupting a glide also clears its in-flight flags (its done() will never run)
+  function stopGlide() { if (_gRaf) { cancelAnimationFrame(_gRaf); paging = false; _snapping = false; } _gRaf = 0; }
+  function glideTo(top, ms, ease, done) {
+    stopGlide();
+    if (_wRaf) { cancelAnimationFrame(_wRaf); _wRaf = 0; } _wTarget = null;   // a page change overrides a wheel glide
+    var from = surveyEl.scrollTop, d = top - from, t0 = performance.now();
+    if (Math.abs(d) < 1) { surveyEl.scrollTop = top; if (done) done(); return; }
+    (function f(now) {
+      var k = Math.min(1, (now - t0) / ms);
+      var e = ease === "out" ? 1 - Math.pow(1 - k, 3)
+                             : (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+      surveyEl.scrollTop = from + d * e;
+      if (k < 1) _gRaf = requestAnimationFrame(f); else { _gRaf = 0; if (done) done(); }
+    })(t0);
+  }
+  function goPage(i) {
+    pageIdx = Math.max(0, Math.min(pages.length - 1, i));
+    paging = true;
+    glideTo(stopOf(pageIdx), 620, "inout", function () { paging = false; });
+    setSurveyActive();
+  }
+  // the nameblock stays static while the film scrolls up so its rising edge
+  // clips it away (OG) — driven by scrollTop during the page glide
+  // ── per-transition motion (the deck stays a uniform sticky stack — offsets,
+  //    snap and the menu are untouched; only the visual motion is driven here) ──
+  //  DEPTH 1,2,2,1,1 — a layered move at every depth CHANGE, a flat scroll when
+  //  depth holds:
+  //  seg0  film→house    REVEAL (1→2): film slides up, HOUSE held beneath it
+  //  seg1  house→hunter   SCROLL (2→2): HOUSE slides up and off
+  //  seg2  hunter→archive COVER  (2→1): ARCHIVE rises over the STATIC HUNTER
+  //  seg3  archive→about  SCROLL (1→1): ARCHIVE slides up, ABOUT rises
+  var svidEl = document.getElementById("svid");
+  function driveReveal() {
+    var vh = window.innerHeight, st = surveyEl.scrollTop;
+    var sv = Math.min(st, vh);                                   // film slide across the first viewport
+    svidEl.style.transform = "translate3d(0," + (-sv) + "px,0)";
+    if (vname) vname.style.transform = "translate(-50%,-50%) translate3d(0," + sv + "px,0)";   // hold the nameblock static
+    // HOUSE pins/scrolls natively via #act1 (compositor) — no JS transform (no shimmer)
+    // HUNTER: stays pinned so ARCHIVE COVERS it (the 2→1 depth step) — no transform
+    if (pages[2]) pages[2].style.transform = "none";
+    // ARCHIVE: pinned through the cover, then slides up into a flat scroll → ABOUT
+    // ARCHIVE slides up as ABOUT rises — the short ABOUT card is anchored to the
+    // BOTTOM, so the BOTTOM OF ARCHIVE stays visible above it (intended).
+    var ay = st <= 3 * vh ? 0 : (st <= 4 * vh ? -(st - 3 * vh) : -vh);
+    if (pages[3]) pages[3].style.transform = "translate3d(0," + ay + "px,0)";
+    // EVERY section's foreground (its bottom text + MORE/Browse) fades out FAST the
+    // moment you scroll off that section, so nothing rides up into the menu on the way
+    // to the next — fast out when leaving (down), gentle back in when returning (up).
+    if (st > _archLastSt + 0.5) _archDir = 1; else if (st < _archLastSt - 0.5) _archDir = -1;
+    _archLastSt = st;
+    var fadeWin = _archDir >= 0 ? 0.07 : 0.22;
+    SECT_FADE.forEach(function (s) {
+      var f = String(1 - Math.max(0, Math.min(1, (st - s.i * vh) / (fadeWin * vh))));
+      if (s.cap) s.cap.style.opacity = f;
+      if (s.foot) s.foot.style.opacity = f;
+      if (s.btn) s.btn.style.opacity = f;
+    });
+  }
+  var _archLastSt = -1, _archDir = 1;
+  // every section's foreground, keyed to its scroll page (hunter 1 · house 2 · archive 3)
+  var SECT_FADE = ["hunter", "house", "archive"].map(function (sec, k) {
+    var q = '.scard[data-section="' + sec + '"] ';
+    return { i: k + 1,
+      cap: document.querySelector(q + '.about-text'),
+      foot: document.querySelector(q + '.at-foot'),
+      btn: document.querySelector(q + '.enter-cue') };
+  });
+  // ── name-square morph: nameblock on the film → architect badge (HUNTER) → HUNTER HOUSE (HOUSE) → fade after ──
+  var nsBox = document.getElementById("namesq");
+  var nsArch = nsBox ? nsBox.querySelector(".nsq-arch") : null;
+  var nsHH = nsBox ? nsBox.querySelector(".nsq-hh") : null;
+  function nsLerp(a, b, t) { return a + (b - a) * t; }
+  function nsClamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  // Film: the double stacked VERTICALLY at the original gap, CENTRED. Each square
+  // HOLDS its exact film spot on its section page (architect stays LOW, hunter house
+  // stays HIGH) — no rising, no re-centring; the other just fades. Swaps per page.
+  //   film → both (centred) · HUNTER → architect holds low · HOUSE → hunter house holds high · after → gone
+  function driveNameSquare(st) {
+    if (!nsBox) return;
+    var V = window.innerHeight, mob = window.innerWidth < 768;
+    var S = mob ? Math.min(0.29 * V, 200) : Math.min(0.26 * V, 230), off = 0.615 * S;   // original box distance
+    function ramp(a, b, x) { return nsClamp01((x - a) / (b - a)); }
+    function place(el, ty, op) { el.style.transform = "translate(-50%,-50%) translateY(" + ty + "px)"; el.style.opacity = op; }
+    // Squares are the FILM title ONLY (desktop AND mobile) — both fade out as you
+    // scroll off the film; HUNTER/HOUSE have no square (caption + MORE button carry
+    // those cards). Centred-square behaviour (v1.00) stays in git if wanted back.
+    var filmFade = 1 - ramp(0.15 * V, 0.7 * V, st);
+    place(nsHH, -off, filmFade);
+    place(nsArch, off, filmFade);
+    if (filmTitleEl) filmTitleEl.style.opacity = filmFade;   // the typeset title fades off with the film too
+  }
+  function onSurveyScroll() {
+    // keep pageIdx in sync with the scroll — but NOT mid page-animation, so a swipe
+    // during the glide still advances from the committed target (not the live position)
+    if (!paging) pageIdx = Math.max(0, Math.min(pages.length - 1, Math.round(surveyEl.scrollTop / window.innerHeight)));
+    setSurveyActive();
+    driveReveal();
+    driveSiteCam();
+    driveNameSquare(surveyEl.scrollTop);
+  }
+  // drive the survey updates from a rAF loop (not just discrete scroll events) so
+  // the menu titles + camera track the scroll every frame — no freeze-then-jump
+  // during momentum/snap. Only does work when the scroll position actually moved.
+  surveyEl.addEventListener("scroll", onSurveyScroll, { passive: true });
+  var _lastST = -1;
+  (function surveyRAF() {
+    requestAnimationFrame(surveyRAF);
+    if (mode !== "survey") return;
+    var st = surveyEl.scrollTop;
+    if (st !== _lastST) { _lastST = st; onSurveyScroll(); }
+  })();
+
+  // DIRECTIONAL settle-snap: after you stop, the view ALWAYS eases onto a card —
+  // it doesn't rest at a half-position. Moving on to the next card needs a firm
+  // commit (past ADV of the way there); short of that it eases back into place.
+  var _snapDir = 1, _snapLast = surveyEl.scrollTop, _snapTimer = null, _snapping = false;
+  var SNAP_ADV = 0.66;   // how far you must scroll toward the next card before it advances
+  var SNAP_ADV_WHEEL = 0.25;   // mouse wheel: a deliberate 2-3 notches commits to the next card
+  var _snapAdv = SNAP_ADV;     // the threshold for the input currently in use
+  function doSnap() {
+    if (mode !== "survey" || _snapping || paging || _locked) return;
+    var st = surveyEl.scrollTop, last = pages.length - 1;
+    // current lower card = the one whose stop we've passed (stop-aware, not vh-assumed —
+    // handles the short ABOUT card whose gap to Archive is < a viewport)
+    var cur = 0; for (var k = 0; k < pages.length; k++) { if (stopOf(k) <= st + 1) cur = k; }
+    if (cur >= last) return;                                   // already at the last card
+    var lo = stopOf(cur), hi = stopOf(cur + 1), gap = hi - lo;
+    if (gap < 2) return;
+    var prog = (st - lo) / gap;                                // 0..1 across the REAL gap
+    if (prog < 0.002 || prog > 0.998) return;                 // already parked
+    var target = (_snapDir >= 0) ? (prog >= _snapAdv ? cur + 1 : cur)
+                                 : (prog <= 1 - _snapAdv ? cur : cur + 1);
+    var top = stopOf(target);
+    if (Math.abs(top - st) < 2) return;
+    _snapping = true;
+    glideTo(top, 520, "out", function () { _snapping = false; });
+  }
+  surveyEl.addEventListener("scroll", function () {
+    if (mode !== "survey" || _snapping) return;
+    var st = surveyEl.scrollTop;
+    if (st > _snapLast + 0.5) _snapDir = 1; else if (st < _snapLast - 0.5) _snapDir = -1;
+    _snapLast = st;
+    clearTimeout(_snapTimer);
+    _snapTimer = setTimeout(doSnap, _snapAdv === SNAP_ADV_WHEEL ? 90 : 180);   // wheel: settle sooner so it reads as one continuous move
+  }, { passive: true });
+
+  // ── SURVEY paging — audited ───────────────────────────────────────────────
+  //  Doubling cause (old code): the "new swipe?" test was an OR — (gap>120) OR a
+  //  delta spike. Momentum trips EITHER alone (a stutter gap in the tail; a ramp-up
+  //  at the start), so a momentum event paged a 2nd time.
+  //  Fix: a new swipe must show a real pause AND a strong delta AT ONCE — momentum
+  //  never does. The cooldown extends while wheel events keep arriving, so the whole
+  //  momentum tail is absorbed as ONE page; only a genuine new swipe breaks it.
+  //  Wheel is a pure pager (no scrub → nothing to leak). Touch keeps its drag-scrub.
+  var _locked = false, _lockT = null, _wLastT = 0, _decayed = false;
+  var _tY0 = 0, _tLastY = 0, _tT0 = 0, _tActive = false;
+  function _pageFrom(dir) { goPage(pageIdx + dir); }   // one page from the COMMITTED page (not the mid-glide scroll)
+  function _cool() { clearTimeout(_lockT); _lockT = setTimeout(function () { _locked = false; }, 260); }   // extends over momentum gaps
+  // ── MOUSE WHEEL (e5-v2.30): a notched wheel (PC) SCROLLS fluidly instead of paging
+  //  a whole card per notch. Each notch adds its distance to a target; the view eases
+  //  toward it every frame (the scroll-driven reveal/cover motions play out as you go),
+  //  and once the wheel stops the settle-snap lands on a card (_snapAdv: 2-3 notches
+  //  commit forward, fewer ease back). Trackpads (Mac) keep the pager below unchanged.
+  //  Detection: a Mac trackpad reports wheelDeltaY === -3*deltaY; notched wheels report
+  //  large round steps (~100px) or line/page units (Firefox).
+  var WHEEL_EASE = 0.18;        // fraction of the remaining distance covered per frame
+  var _wTarget = null, _wRaf = 0;
+  function _isNotchedWheel(e) {
+    if (e.deltaMode !== 0) return true;                                       // lines/pages = a wheel
+    if (e.wheelDeltaY && Math.abs(e.wheelDeltaY) === Math.abs(3 * e.deltaY)) return false;   // Mac trackpad signature
+    return Math.abs(e.deltaY) >= 50;                                          // a big discrete step = a notch
+  }
+  function _wheelStep() {
+    var st = surveyEl.scrollTop, d = _wTarget - st;
+    if (Math.abs(d) < 3) { surveyEl.scrollTop = _wTarget; _wTarget = null; _wRaf = 0; return; }
+    surveyEl.scrollTop = st + d * WHEEL_EASE;
+    _wRaf = requestAnimationFrame(_wheelStep);
+  }
+  function _wheelGlide(e) {
+    var px = e.deltaY * (e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? window.innerHeight : 1));
+    var max = surveyEl.scrollHeight - surveyEl.clientHeight;
+    if (_snapping) { stopGlide(); _snapping = false; _wTarget = null; }   // a new notch overrides a settle already under way
+    if (_wTarget === null) _wTarget = surveyEl.scrollTop;
+    _wTarget = Math.max(0, Math.min(max, _wTarget + px));
+    _snapAdv = SNAP_ADV_WHEEL;
+    if (!_wRaf) _wRaf = requestAnimationFrame(_wheelStep);
+  }
+  window.addEventListener("wheel", function (e) {
+    if (mode !== "survey" || document.body.classList.contains("room-open")) return;
+    e.preventDefault();
+    if (_isNotchedWheel(e)) { if (!paging && !_locked) _wheelGlide(e); return; }
+    _snapAdv = SNAP_ADV;
+    var now = Date.now(), gap = now - _wLastT, ad = Math.abs(e.deltaY), dir = e.deltaY > 0 ? 1 : -1;
+    _wLastT = now;
+    if (_locked) {                                 // still inside the last gesture's momentum tail
+      _cool();                                     // keep absorbing while events keep arriving
+      if (ad < 8) _decayed = true;                 // momentum fully decayed (stricter: bumpy tails hover near 15)
+      // a genuine NEW swipe = a STRONG delta AFTER full decay, and never while the
+      // page glide is still travelling -- one gesture, one stop, no fly-past.
+      if (ad >= 70 && _decayed && !paging) { _pageFrom(dir); _decayed = false; }
+      return;
+    }
+    if (ad < 20) return;                           // ignore noise
+    if (paging) return;                            // mid-glide: swallow -- never skip a stop
+    _pageFrom(dir); _locked = true; _decayed = false; _cool();
+  }, { passive: false });
+  window.addEventListener("touchstart", function (e) {
+    if (mode !== "survey" || document.body.classList.contains("room-open")) return;
+    // a tap that begins on a control (menu link, a button) must fire as a CLICK —
+    // don't engage the drag-scrub, whose touchmove preventDefault would eat the click.
+    if (e.target.closest("#menu a, .enter-cue, a")) return;
+    _tY0 = _tLastY = e.touches[0].clientY; _tT0 = Date.now(); _tActive = true; _snapAdv = SNAP_ADV;
+    stopGlide();                                   // a finger on the glass takes over from any glide
+  }, { passive: true });
+  window.addEventListener("touchmove", function (e) {
+    if (!_tActive) return;
+    e.preventDefault();                            // manual drag → a precise scrub, no native momentum
+    var y = e.touches[0].clientY;
+    surveyEl.scrollTop += (_tLastY - y); _tLastY = y;
+  }, { passive: false });
+  window.addEventListener("touchend", function (e) {
+    if (!_tActive) return; _tActive = false;
+    var dy = e.changedTouches[0].clientY - _tY0, dt = Math.max(1, Date.now() - _tT0), v = dy / dt;   // dy<0 = swipe up = next
+    if (!_locked && !paging && Math.abs(dy) > 24 && Math.abs(v) > 0.3) { _pageFrom(dy < 0 ? 1 : -1); _locked = true; _cool(); }   // quick flick → one page (never mid-glide)
+    else { _snapDir = dy < 0 ? 1 : -1; clearTimeout(_snapTimer); _snapTimer = setTimeout(doSnap, 40); }               // slow drag → settle
+  }, { passive: true });
+  // ── THE ROOM (1C): full-bleed lateral takeover, horizontal plate paging (3b).
+  //    Content is data-driven so HOUSE and HUNTER reuse one component. Placeholder
+  //    plates for now — swap real content in ROOMS below. ────────────────────────
+  var ROOMS = {
+    hunter: [
+      { kind: "lead", k: "The Architect · 01", t: "Richard Morrow Hunter", b: "1930–2023. A West Coast architect whose practice is measured less in commissions than in a way of building — patient, structural, and his own. (Placeholder plates.)" },
+      { kind: "img", src: "assets/entry/cards/hunter/BACKGROUND.jpg?v=8", cap: "HH-FRH-0005 · Photograph, Frances Hunter Collection." }
+    ]
+  };
+  var roomEl = document.getElementById("room"),
+      roomTrack = document.getElementById("room-track"),
+      roomN = document.getElementById("room-n"),
+      roomM = document.getElementById("room-m"),
+      roomPrev = document.getElementById("room-prev"),
+      roomNext = document.getElementById("room-next"),
+      roomIdx = 0, roomLen = 0, roomOpen = false;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function plateHTML(p) {
+    if (p.kind === "img") return '<section class="plate img"><img class="pimg" src="' + esc(p.src) + '" alt=""><div class="pcap">' + esc(p.cap || "") + '</div></section>';
+    if (p.kind === "quote") return '<section class="plate"><p class="pq">' + esc(p.q) + '</p><div class="pqa">' + esc(p.a || "") + '</div></section>';
+    return '<section class="plate"><div class="pk">' + esc(p.k || "") + '</div><h2 class="pt">' + esc(p.t || "") + '</h2><p class="pb">' + esc(p.b || "") + '</p></section>';
+  }
+  function roomShow(i) {
+    roomIdx = Math.max(0, Math.min(roomLen - 1, i));
+    roomTrack.style.transform = "translateX(" + (-roomIdx * 100) + "%)";
+    roomN.textContent = roomIdx + 1; roomM.textContent = roomLen;
+    roomPrev.disabled = roomIdx === 0; roomNext.disabled = roomIdx === roomLen - 1;
+  }
+  function openRoom(name) {
+    if (name === "house") { openDrill("house-drill.html?v=60"); return; }    // HOUSE = the iframe reading drill-down
+    if (name === "hunter") { openDrill("hunter-drill.html?v=16"); return; }   // HUNTER = the four-stop drill
+    var plates = ROOMS[name]; if (!plates || !plates.length) return;
+    roomTrack.innerHTML = plates.map(plateHTML).join("");
+    roomLen = plates.length; roomTrack.style.transition = "none"; roomShow(0);
+    void roomTrack.offsetWidth; roomTrack.style.transition = "";
+    roomOpen = true;
+    document.body.classList.add("room-open");                 // suspend the corridor nav (menu)
+    surveyEl.style.overflow = "hidden";                       // freeze the section scroll, keep position
+    roomEl.classList.add("open"); roomEl.setAttribute("aria-hidden", "false");
+  }
+  function closeRoom() {
+    if (!roomOpen) return;
+    roomOpen = false;
+    roomEl.classList.remove("open"); roomEl.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("room-open");
+    surveyEl.style.overflow = "";
+  }
+  // ── section drill-downs (one shared iframe + crumb; src decides which) ──
+  var houseDrill = document.getElementById("house-drill"), hdFrame = document.getElementById("hd-frame"), hdOpen = false;
+  function openDrill(src) {
+    if (hdFrame.getAttribute("src") !== src) hdFrame.src = src;   // (re)load fresh
+    hdOpen = true;
+    // the crumb reads just HUNTER inside the hunter drill (HUNTER HOUSE in the house drill)
+    document.body.classList.toggle("drill-hunter", src.indexOf("hunter-drill") === 0);
+    document.body.classList.add("room-open");
+    surveyEl.style.overflow = "hidden";
+    houseDrill.classList.add("open"); houseDrill.setAttribute("aria-hidden", "false");
+    // hand keyboard focus to the drill so its keys (arrows, Esc) work immediately
+    setTimeout(function () { try { hdFrame.contentWindow.focus(); } catch (e) {} }, 600);
+    startInk();
+  }
+  function closeHouseDrill() {
+    if (!hdOpen) return;
+    hdOpen = false;
+    houseDrill.classList.remove("open"); houseDrill.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("room-open");
+    surveyEl.style.overflow = "";
+    startInk();
+    setTimeout(function () { if (!hdOpen) hdFrame.src = "about:blank"; }, 560);   // free the iframe/video after the slide-out
+  }
+  // Ink the crumb as the panel edge sweeps past it: the dark HUNTER HOUSE is clip-
+  // revealed to only where the panel (its animated left edge) has already covered, so
+  // each letter flips from the light menu to the dark crumb as the edge passes over it.
+  var hcA = document.querySelector("#hd-crumb .hc-a"), hcB = document.querySelector("#hd-crumb .hc-b");
+  var _inkEnd = 0, _inkRaf = null;
+  function inkStep() {
+    _inkRaf = null;
+    var tf = getComputedStyle(houseDrill).transform, edge = 0;
+    if (tf && tf !== "none") { try { edge = new DOMMatrixReadOnly(tf).m41; } catch (e) { edge = 0; } }  // panel left edge (px)
+    [hcA, hcB].forEach(function (el) {
+      var L = Math.max(0, edge - el.getBoundingClientRect().left);
+      el.style.clipPath = el.style.webkitClipPath = "inset(-6px -8px -6px " + L + "px)";
+    });
+    if (performance.now() < _inkEnd) _inkRaf = requestAnimationFrame(inkStep);
+  }
+  function startInk() { _inkEnd = performance.now() + 700; if (!_inkRaf) _inkRaf = requestAnimationFrame(inkStep); }
+  var hdCrumb = document.getElementById("hd-crumb");
+  hdCrumb.addEventListener("click", closeHouseDrill);
+  hdCrumb.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeHouseDrill(); } });
+  // the drill-down signals from inside its iframe when the visitor scrolls past its end
+  window.addEventListener("message", function (e) {
+    if (e.source === hdFrame.contentWindow && e.data && e.data.hd === "close") closeHouseDrill();
+  });
+  roomPrev.addEventListener("click", function () { roomShow(roomIdx - 1); });
+  roomNext.addEventListener("click", function () { roomShow(roomIdx + 1); });
+  document.getElementById("room-x").addEventListener("click", closeRoom);
+  // touch: horizontal swipe pages the plates; a downward swipe from the top closes
+  var tX = 0, tY = 0, tScroll = 0;
+  roomEl.addEventListener("touchstart", function (e) {
+    tX = e.touches[0].clientX; tY = e.touches[0].clientY;
+    var pl = roomTrack.children[roomIdx]; tScroll = pl ? pl.scrollTop : 0;
+  }, { passive: true });
+  roomEl.addEventListener("touchend", function (e) {
+    var dx = e.changedTouches[0].clientX - tX, dy = e.changedTouches[0].clientY - tY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 48) { roomShow(roomIdx + (dx < 0 ? 1 : -1)); }
+    else if (dy > 90 && tScroll <= 0 && Math.abs(dx) < 60) { closeRoom(); }   // pull down from the top → close
+  }, { passive: true });
+
+  window.addEventListener("keydown", function (e) {
+    // never hijack keys while typing in an editable field (e.g. place-mode text edit)
+    var tg = e.target; if (tg && (tg.isContentEditable || tg.tagName === "INPUT" || tg.tagName === "TEXTAREA")) return;
+    if (hdOpen) { if (e.key === "Escape") { e.preventDefault(); closeHouseDrill(); } return; }
+    if (roomOpen) {
+      if (e.key === "Escape") { e.preventDefault(); closeRoom(); }
+      else if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); roomShow(roomIdx + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); roomShow(roomIdx - 1); }
+      return;
+    }
+    if (mode === "survey") {
+      if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); goPage(pageIdx + 1); }
+      if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); goPage(pageIdx - 1); }
+    }
+  });
+  // menu = the persistent spine (jump anywhere); each card enters its section
+  menuLinks.forEach(function (a) { a.addEventListener("click", function () {
+    if (document.body.classList.contains("place-mode")) return;
+    var s = a.dataset.section; if (!s) return;
+    // the menu is pure navigation: always jump the survey (up or down) to that card.
+    // The card's own MORE button opens the room; Browse-the-Archive opens the instrument.
+    var idx = pages.findIndex(function (p) { return p.dataset && p.dataset.section === s; });
+    if (idx >= 0) goPage(idx);
+  });
+  // keyboard: Enter/Space activate the focused menu link (they're href-less <a>s)
+  a.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); a.click(); } });
+  });
+  // The MORE button opens the room for HUNTER/HOUSE (squares removed on those cards).
+  // (Archive's "Browse the Archive" is a real <a> leaf that handles itself.)
+  document.querySelectorAll('.scard[data-section="hunter"] .enter-cue, .scard[data-section="house"] .enter-cue').forEach(function (btn) {
+    var s = btn.closest(".scard").dataset.section;
+    btn.addEventListener("click", function (e) {
+      if (document.body.classList.contains("place-mode")) return;
+      e.stopPropagation();
+      openRoom(s);
+    });
+  });
+  document.getElementById("svid").addEventListener("click", function () { if (document.body.classList.contains("place-mode")) return; goPage(1); });
+  // ── ?place — PLACEMENT MODE (dev only): drag every caption/button where you want
+  //    it, then "Copy CSS" to get the exact rules (positions relative to each card,
+  //    in vw/vh, so they hold on resize). Paste back to me and I bake them in. ──────
+  (function placeMode() {
+    if (!new URLSearchParams(location.search).has("place")) return;
+    document.body.classList.add("place-mode");
+    var st = document.createElement("style");
+    st.textContent =
+      "body.place-mode .about-text,body.place-mode .enter-cue,body.place-mode #film-cite{pointer-events:auto!important;cursor:move;outline:1.5px dashed rgba(220,40,40,.55);outline-offset:5px}" +
+      "body.place-mode .scard .layer{pointer-events:auto!important;cursor:move;outline:1.5px dashed rgba(43,143,255,.5);outline-offset:-3px}" +
+      /* editing a background: reveal the FULL image (overflow shown) with the crop frame outlined */
+      "body.place-mode .bgclip.bg-open{overflow:visible!important;z-index:60}" +
+      "body.place-mode .bgclip.bg-open::after{content:'';position:absolute;inset:0;outline:2px dashed #2b8fff;pointer-events:none;z-index:2}" +
+      "body.place-mode .p-sel{outline:2px solid #2b8fff!important;outline-offset:5px}" +
+      "body.place-mode .p-edit{cursor:text!important;outline:2px solid #2fb46a!important}" +
+      ".p-wh{position:absolute;right:-7px;top:50%;width:12px;height:44px;transform:translateY(-50%);background:#2b8fff;border-radius:3px;cursor:ew-resize;z-index:70}" +
+      ".about-text.p-2col{flex-direction:row!important;gap:min(4vw,44px)!important;align-items:flex-start!important}" +
+      ".about-text.p-2col .at-statement{flex:1 1 auto;max-width:62%}.about-text.p-2col .at-foot{flex:0 0 auto}" +
+      "#place-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;background:#1b1918;color:#f6f5f5;font:12px/1.4 'JetBrains Mono',Menlo,monospace;padding:7px 10px;border-radius:6px;display:flex;gap:7px;align-items:center;box-shadow:0 6px 30px rgba(0,0,0,.5);flex-wrap:wrap;max-width:96vw}" +
+      "#place-bar .g{display:flex;gap:4px;align-items:center;padding-left:8px;border-left:1px solid #3a3a38}" +
+      "#place-bar button{font:inherit;background:#333;color:#f6f5f5;border:0;padding:4px 8px;border-radius:3px;cursor:pointer}" +
+      "#place-bar button.on{background:#2b8fff}#place-bar button.copy{background:#f6f5f5;color:#1b1918}" +
+      "#place-bar #pr{min-width:150px}#place-bar #pr b{color:#7fc7e6}" +
+      /* clean-preview: hide every placement outline + the resize handle so the
+         composition reads as it really will (the bar stays, to toggle back) */
+      "body.p-clean .about-text,body.p-clean .enter-cue,body.p-clean #film-cite,body.p-clean .scard .layer,body.p-clean .p-sel{outline:none!important;cursor:default}" +
+      "body.p-clean .p-wh{display:none!important}";
+    document.head.appendChild(st);
+    var SELS = [
+      '.scard[data-section="hunter"] .about-text', '.scard[data-section="house"] .about-text',
+      '.scard[data-section="archive"] .about-text', '.scard[data-section="about"] .about-text',
+      '.scard[data-section="hunter"] .enter-cue', '.scard[data-section="house"] .enter-cue',
+      '.scard[data-section="archive"] .enter-cue', '#film-cite',
+      // background images last, so text/buttons win the click-hit test
+      '.scard[data-section="hunter"] .layer', '.scard[data-section="house"] .layer',
+      '.scard[data-section="archive"] .layer', '.scard[data-section="about"] .layer'
+    ];
+    var targets = [];
+    SELS.forEach(function (sel) {
+      var el = document.querySelector(sel); if (!el) return;
+      var isImg = / \.layer$/.test(sel);
+      var t = { sel: sel, el: el, isText: /about-text/.test(sel), isImg: isImg };
+      if (isImg) {
+        var op = (getComputedStyle(el).objectPosition || "50% 50%").split(" "); t.op = { x: parseFloat(op[0]) || 50, y: parseFloat(op[1]) || 50 };
+        var m = getComputedStyle(el).transform; t.scale = 1; if (m && m !== "none") { var mm = m.match(/matrix\(([^,]+)/); if (mm) t.scale = parseFloat(mm[1]) || 1; }
+        t.tx = 0; t.ty = 0;   // pan is a live translate (1:1 px), reset each session
+      }
+      targets.push(t);
+    });
+    var bar = document.createElement("div"); bar.id = "place-bar";
+    bar.innerHTML = '<b id="pmode">PLACE</b> <span id="pr">— select an element</span>' +
+      '<span class="g"><button data-a="w-">– w</button><button data-a="w+">+ w</button></span>' +
+      '<span class="g"><button data-a="f-">A–</button><button data-a="f+">A+</button></span>' +
+      '<span class="g"><button data-a="col1">1 col</button><button data-a="col2">2 col</button></span>' +
+      '<span class="g"><button data-a="fit">Fit/Fill</button></span>' +
+      '<span class="g">about H <button data-a="ah-">–</button><button data-a="ah+">+</button></span>' +
+      '<span class="g"><button data-a="edit">Edit text</button></span>' +
+      '<span class="g"><button data-a="boxes" class="on">Boxes</button></span>' +
+      '<span class="g"><button class="copy" data-a="copy">Copy</button></span>' +
+      '<span class="g"><button data-a="hidebar" title="hide the bar (B)">–</button></span>';
+    document.body.appendChild(bar);
+    // hide/show the whole bar (B key or the '–' button); a small chip restores it
+    var pchip = document.createElement("button");
+    pchip.id = "place-chip"; pchip.textContent = "PLACE";
+    pchip.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;background:#1b1918;color:#f6f5f5;font:11px/1 'JetBrains Mono',Menlo,monospace;letter-spacing:.12em;padding:6px 11px;border:0;border-radius:6px;cursor:pointer;display:none;box-shadow:0 6px 30px rgba(0,0,0,.5)";
+    document.body.appendChild(pchip);
+    function setBar(show){ bar.style.display = show ? "" : "none"; pchip.style.display = show ? "none" : "block"; }
+    pchip.addEventListener("click", function(){ setBar(true); });
+    var pr = document.getElementById("pr");
+    var aboutCard = document.querySelector('.scard[data-section="about"]');
+    var aboutH = aboutCard ? (parseFloat(getComputedStyle(aboutCard).getPropertyValue("--about-h")) || 66) : 66;
+    var pmode = document.getElementById("pmode");
+    function updPMode() { if (pmode) { var m = window.innerWidth < 768; pmode.textContent = m ? "PLACE · MOBILE" : "PLACE"; pmode.style.color = m ? "#7fc7e6" : ""; } }
+    updPMode(); window.addEventListener("resize", updPMode);
+    var sel = null, editing = false, drag = null, resizing = null, imgDrag = null;
+    var wh = document.createElement("div"); wh.className = "p-wh"; wh.style.display = "none";
+    function cardOf(el) { return el.closest(".scard") || el.closest("#svid") || el.parentElement; }
+    function relOf(t) { var cr = cardOf(t.el).getBoundingClientRect(), er = t.el.getBoundingClientRect(); return { L: (er.left - cr.left) / window.innerWidth * 100, T: (er.top - cr.top) / window.innerHeight * 100 }; }
+    function nameOf(t) { var m = t.sel.match(/section="(\w+)"/); var p = m ? m[1] : "film"; return p + (t.isImg ? " image" : /enter-cue/.test(t.sel) ? " button" : /#film/.test(t.sel) ? " caption" : " text"); }
+    function fontEl(t) { return t.isText ? t.el.querySelector(".at-statement") : t.el; }
+    function objFit(t) { return t.el.style.objectFit || getComputedStyle(t.el).objectFit; }
+    function readEl(t) {
+      if (t.isImg) { var isC = objFit(t) === "cover"; pr.innerHTML = "<b>" + nameOf(t) + "</b> " + (isC ? ("pan " + t.op.x.toFixed(0) + "% " + t.op.y.toFixed(0) + "%") : ("move " + Math.round(t.tx || 0) + "," + Math.round(t.ty || 0))) + " · " + objFit(t) + " · z=" + (t.scale || 1).toFixed(2) + " · drag=" + (isC ? "pan" : "move") + ", ±w=scale"; return; }
+      var r = relOf(t), w = Math.round(t.el.getBoundingClientRect().width), fe = fontEl(t);
+      var fs = fe ? Math.round(parseFloat(getComputedStyle(fe).fontSize)) : 0;
+      pr.innerHTML = "<b>" + nameOf(t) + "</b> " + r.L.toFixed(1) + "vw," + r.T.toFixed(1) + "vh · " + w + "px · " + fs + "px" + (t.isText ? " · " + (t.el.classList.contains("p-2col") ? "2col" : "1col") : "");
+    }
+    function select(t) {
+      document.querySelectorAll(".bgclip.bg-open").forEach(function (c) { c.classList.remove("bg-open"); });   // close any open crop-preview
+      if (sel) sel.el.classList.remove("p-sel");
+      sel = t;
+      if (!t) { wh.remove(); pr.textContent = "— select an element"; return; }
+      t.el.classList.add("p-sel");
+      if (t.isText) { t.el.appendChild(wh); wh.style.display = "block"; }
+      else { wh.remove(); }   // image keeps its fit/size; pan = object-position (cover) or translate (contain)
+      readEl(t);
+    }
+    document.addEventListener("pointerdown", function (e) {
+      if (e.target === wh && sel) { e.preventDefault(); e.stopPropagation(); resizing = { t: sel, sx: e.clientX, sw: sel.el.getBoundingClientRect().width }; try { wh.setPointerCapture(e.pointerId); } catch (x) {} return; }
+      if (editing) return;   // in edit mode, clicks go to the text
+      var t = null; for (var i = 0; i < targets.length; i++) { if (targets[i].el === e.target || targets[i].el.contains(e.target)) { t = targets[i]; break; } }
+      if (!t) return;
+      e.preventDefault(); e.stopPropagation();
+      select(t);
+      if (t.isImg) { imgDrag = { t: t, sx: e.clientX, sy: e.clientY, tx0: t.tx || 0, ty0: t.ty || 0, opx0: t.op.x, opy0: t.op.y }; try { t.el.setPointerCapture(e.pointerId); } catch (x) {} return; }
+      var r = t.el.getBoundingClientRect();
+      drag = { t: t, ox: e.clientX - r.left, oy: e.clientY - r.top };
+      try { t.el.setPointerCapture(e.pointerId); } catch (x) {}
+    }, true);
+    document.addEventListener("pointermove", function (e) {
+      if (resizing) { resizing.t.el.style.setProperty("width", Math.max(80, resizing.sw + (e.clientX - resizing.sx)) + "px", "important"); readEl(resizing.t); return; }
+      if (imgDrag) {
+        var it = imgDrag.t;
+        if (objFit(it) === "cover") {   // pan the crop (reveals side/up-down content, no gap, stays full-size)
+          it.op.x = imgDrag.opx0 - (e.clientX - imgDrag.sx) / window.innerWidth * 100;
+          it.op.y = imgDrag.opy0 - (e.clientY - imgDrag.sy) / window.innerHeight * 100;
+          it.el.style.setProperty("object-position", it.op.x.toFixed(1) + "% " + it.op.y.toFixed(1) + "%", "important");
+        } else {                        // contain (ABOUT): free move
+          it.tx = imgDrag.tx0 + (e.clientX - imgDrag.sx); it.ty = imgDrag.ty0 + (e.clientY - imgDrag.sy);
+          it.el.style.setProperty("transform", "translate(" + Math.round(it.tx) + "px," + Math.round(it.ty) + "px) scale(" + (it.scale || 1).toFixed(2) + ")", "important");
+        }
+        readEl(it); return;
+      }
+      if (!drag) return;
+      var el = drag.t.el;
+      el.style.setProperty("left", (e.clientX - drag.ox) + "px", "important"); el.style.setProperty("top", (e.clientY - drag.oy) + "px", "important");
+      el.style.setProperty("right", "auto", "important"); el.style.setProperty("bottom", "auto", "important"); el.style.setProperty("transform", "none", "important");
+      readEl(drag.t);
+    }, true);
+    document.addEventListener("pointerup", function () { if (drag) { readEl(drag.t); drag = null; } if (imgDrag) { readEl(imgDrag.t); imgDrag = null; } resizing = null; }, true);
+    function editables() { var l = []; targets.forEach(function (t) { if (t.isText) l = l.concat(Array.prototype.slice.call(t.el.querySelectorAll(".at-statement,.at-meta,.at-contact"))); else if (!t.isImg) l.push(t.el); }); return l; }
+    function toggleEdit(on) { editables().forEach(function (el) { el.contentEditable = on ? "true" : "false"; el.classList.toggle("p-edit", on); }); pr.textContent = on ? "EDIT: click into any text to change it" : "edit off"; }
+    bar.addEventListener("click", function (e) {
+      var a = e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
+      if (a === "copy") return doCopy();
+      if (a === "edit") { editing = !editing; toggleEdit(editing); e.target.classList.toggle("on", editing); return; }
+      if (a === "boxes") { var clean = document.body.classList.toggle("p-clean"); e.target.classList.toggle("on", !clean); e.target.textContent = clean ? "Boxes off" : "Boxes"; return; }
+      if (a === "hidebar") { setBar(false); return; }
+      if (a === "ah-" || a === "ah+") { aboutH = Math.max(30, Math.min(100, aboutH + (a === "ah+" ? 2 : -2))); if (aboutCard) aboutCard.style.setProperty("--about-h", aboutH + "dvh", "important"); var svq = document.querySelector("#survey"); if (svq) svq.scrollTop = svq.scrollHeight; pr.textContent = "ABOUT height: " + aboutH + "dvh"; return; }
+      if (a === "fit") { if (!sel || !sel.isImg) { pr.textContent = "select a background image first"; return; } sel.el.style.setProperty("object-fit", (objFit(sel) === "cover" ? "contain" : "cover"), "important"); readEl(sel); return; }
+      if (!sel) { pr.textContent = "select an element first"; return; }
+      if (sel.isImg) {
+        if (a === "w-" || a === "w+") { sel.scale = Math.max(0.05, (sel.scale || 1) + (a === "w+" ? 0.05 : -0.05)); sel.el.style.setProperty("transform", "translate(" + Math.round(sel.tx || 0) + "px," + Math.round(sel.ty || 0) + "px) scale(" + sel.scale.toFixed(2) + ")", "important"); readEl(sel); }
+        else pr.textContent = "image: ±w = zoom · drag = pan · Fit/Fill";
+        return;
+      }
+      var fe = fontEl(sel);
+      if (a === "w-" || a === "w+") sel.el.style.setProperty("width", Math.max(80, sel.el.getBoundingClientRect().width + (a === "w+" ? 20 : -20)) + "px", "important");
+      else if ((a === "f-" || a === "f+") && fe) fe.style.fontSize = Math.max(8, parseFloat(getComputedStyle(fe).fontSize) + (a === "f+" ? 1 : -1)) + "px";
+      else if (a === "col1") sel.el.classList.remove("p-2col");
+      else if (a === "col2") sel.el.classList.add("p-2col");
+      readEl(sel);
+    });
+    function doCopy() {
+      var css = [], txt = [];
+      targets.forEach(function (t) {
+        if (t.isImg) { var tr = ((t.tx || t.ty) ? "translate(" + Math.round(t.tx || 0) + "px," + Math.round(t.ty || 0) + "px) " : "") + ((t.scale && t.scale !== 1) ? "scale(" + t.scale.toFixed(2) + ")" : ""); var trc = tr.trim() ? " transform:" + tr.trim() + ";" : ""; css.push(t.sel + " { object-position:" + t.op.x.toFixed(1) + "% " + t.op.y.toFixed(1) + "%; object-fit:" + objFit(t) + ";" + trc + " }"); return; }
+        var r = relOf(t), w = Math.round(t.el.getBoundingClientRect().width), fe = fontEl(t);
+        css.push(t.sel + " { left:" + r.L.toFixed(2) + "vw; top:" + r.T.toFixed(2) + "vh;" + (t.isText ? " width:" + w + "px;" : "") + " right:auto; bottom:auto; transform:none;" + (t.isText && t.el.classList.contains("p-2col") ? " flex-direction:row;" : "") + " }");
+        if (fe && fe.style.fontSize) css.push(t.sel + (t.isText ? " .at-statement" : "") + " { font-size:" + fe.style.fontSize + "; }");
+      });
+      targets.forEach(function (t) {
+        if (t.isImg) return;
+        if (t.isText) {
+          var s = t.el.querySelector(".at-statement"); if (s) txt.push(nameOf(t) + " statement: " + s.innerText.trim());
+          Array.prototype.forEach.call(t.el.querySelectorAll(".at-meta,.at-contact"), function (m) { txt.push(nameOf(t) + " detail: " + m.innerText.replace(/\n+/g, " / ").trim()); });
+        } else txt.push(nameOf(t) + ": " + t.el.innerText.trim());
+      });
+      css.push('.scard[data-section="about"] { --about-h:' + aboutH + 'dvh; }');
+      // MOBILE compose: at phone width, emit the CSS as a @media override (!important
+      // on every declaration) so it becomes its own composition, separate from desktop.
+      var mob = window.innerWidth < 768;
+      var cssOut;
+      if (mob) {
+        var imp = css.map(function (line) {
+          return line.replace(/\{([^}]*)\}/, function (m, decls) {
+            var out2 = decls.split(";").map(function (d) { d = d.trim(); return d ? d + " !important" : ""; }).filter(Boolean).join("; ");
+            return "{ " + out2 + " }";
+          });
+        });
+        cssOut = "/* CSS — MOBILE (@media max-width:767px) */\n@media (max-width:767px){\n  " + imp.join("\n  ") + "\n}";
+      } else {
+        cssOut = "/* CSS */\n" + css.join("\n");
+      }
+      var out = cssOut + "\n\n/* TEXT (only what changed matters) */\n" + txt.join("\n");
+      try { navigator.clipboard.writeText(out); } catch (x) {}
+      console.log("%c[place] paste to Claude:\n" + out, "color:#7fc7e6");
+      pr.textContent = (mob ? "copied MOBILE css" : "copied") + " → clipboard + console";
+    }
+    document.addEventListener("keydown", function (e) {
+      var tg = e.target; if (tg && (tg.isContentEditable || tg.tagName === "INPUT" || tg.tagName === "TEXTAREA")) return;
+      if (e.key === "h" || e.key === "H") { e.preventDefault(); var btn = bar.querySelector('[data-a="boxes"]'); if (btn) btn.click(); }
+      else if (e.key === "b" || e.key === "B") { e.preventDefault(); setBar(bar.style.display === "none"); }
+    }, true);
+    console.log("[place] mode ON. Click to select · drag to move · blue handle or ±w = width · A± = font · 1/2 col · Edit text · Boxes (H) hides outlines · backgrounds: drag to pan + Fit/Fill · Copy.");
+  })();
+  // PHONES (2026-11-02): pieces that collide when pinned to the card's corners move
+  // to flow directly under the statement -- ABOUT's details (they sat on the
+  // drawing) and the MORE / Browse the Archive link on HUNTER, HOUSE, ARCHIVE (it ran
+  // into the bottom-left record). Desktop keeps them pinned; nodes move in and back
+  // as the width crosses the breakpoint, so handlers and fades are untouched.
+  (function () {
+    var mq = window.matchMedia("(max-width:767px)");
+    var moves = [["about", ".at-foot"], ["hunter", ".enter-cue"], ["house", ".enter-cue"], ["archive", ".enter-cue"]]
+      .map(function (m) {
+        var card = document.querySelector('.scard[data-section="' + m[0] + '"]');
+        var el = card && card.querySelector(m[1]), txt = card && card.querySelector(".about-text");
+        return (el && txt) ? { card: card, el: el, txt: txt, home: el.nextSibling } : null;
+      }).filter(Boolean);
+    function place() {
+      moves.forEach(function (m) {
+        if (mq.matches) { if (m.el.parentNode !== m.txt) m.txt.appendChild(m.el); }
+        else if (m.el.parentNode !== m.card) m.card.insertBefore(m.el, m.home);
+      });
+    }
+    place(); mq.addEventListener("change", place);
+  })();
+  setSurveyActive(); driveReveal(); driveNameSquare(surveyEl.scrollTop);
+  window.addEventListener("resize", function () { driveReveal(); driveNameSquare(surveyEl.scrollTop); });
+  console.log("entry-test5 e5-v2.38 -- phones: MORE / Browse sits under each statement; records stay bottom-left");
+})();
+</script>
+<!-- ── adaptive entry film: pick a resolution tier by connection + display ── -->
+<script>
+(function(){
+  var TIERS = ['720','1080','1440','2160'];   // low → high
+  var c = navigator.connection || {};
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);   // video gains little past 2x
+  var dispW = Math.max(screen.width||0, screen.height||0) * dpr;   // longest edge, device px
+  // display cap — no point sending 4K to a smaller panel. Most laptops land on
+  // 1440p (the "really good" tier); only true 4K / large-retina displays pull 4K.
+  var disp = dispW >= 3400 ? 3 : dispW >= 2000 ? 2 : dispW >= 1280 ? 1 : 0;
+  // connection cap — defaults to no cap (3) when the Network API is unavailable (Safari/FF)
+  var conn = 3;
+  if (c.saveData || c.effectiveType === 'slow-2g' || c.effectiveType === '2g') conn = 0;
+  else if (c.effectiveType === '3g' || (c.downlink && c.downlink < 4)) conn = 1;
+  else if (c.downlink && c.downlink < 9) conn = 2;
+  var tier = TIERS[Math.min(disp, conn)];
+  var src = 'assets/entry/tiers/entry-' + tier + '.mp4?v=8';
+  // self-report so you can verify what's being pulled (open the console)
+  console.log('%c[entry film] tier ' + tier + 'p', 'font-weight:bold',
+    '· display→' + TIERS[disp] + 'p, connection→' + TIERS[conn] + 'p'
+    + '  | dispW=' + Math.round(dispW) + ' (dpr ' + dpr + ')'
+    + ', effType=' + (c.effectiveType || 'n/a')
+    + ', downlink=' + (c.downlink != null ? c.downlink + 'Mbps' : 'n/a')
+    + ', saveData=' + (!!c.saveData) + '  → ' + src);
+  // scoped to the film card (#svid)
+  var vids = document.querySelectorAll('#svid video.tier-vid');
+  for (var i=0;i<vids.length;i++){
+    var v = vids[i]; v.src = src; try { v.load(); } catch(e){}
+    v.addEventListener('loadeddata', (function(el){ return function(){ console.log('[entry film] playing ' + el.videoWidth + 'x' + el.videoHeight); }; })(v), { once:true });
+    var p = v.play(); if (p && p.catch) p.catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>
