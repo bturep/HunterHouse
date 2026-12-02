@@ -1,0 +1,267 @@
+{
+  "period": "2026-11",
+  "dataset": "Hunter_House_Archive",
+  "totals": {
+    "events": 194,
+    "views": 136,
+    "searches": 4,
+    "zero_result_searches": 0,
+    "downloads": 0
+  },
+  "events_by_type": {
+    "pageview": 42,
+    "view": 136,
+    "search": 4,
+    "deeplink": 12
+  },
+  "top_items": [
+    {
+      "id": "HH-CAA-0018",
+      "views": 21
+    },
+    {
+      "id": "HH-HHC-0083",
+      "views": 6
+    },
+    {
+      "id": "RANKIN",
+      "views": 4
+    },
+    {
+      "id": "L031",
+      "views": 3
+    },
+    {
+      "id": "L057",
+      "views": 3
+    },
+    {
+      "id": "HH-CAA-0007",
+      "views": 3
+    },
+    {
+      "id": "HH-FRH-0001",
+      "views": 2
+    },
+    {
+      "id": "HH-CAA-0001",
+      "views": 2
+    },
+    {
+      "id": "HH-FRH-0056",
+      "views": 2
+    },
+    {
+      "id": "HH-CAA-0012",
+      "views": 2
+    },
+    {
+      "id": "HH-CAA-0002",
+      "views": 2
+    },
+    {
+      "id": "HH-FRH-0004",
+      "views": 2
+    },
+    {
+      "id": "HH-FRH-0003",
+      "views": 2
+    },
+    {
+      "id": "HH-FRH-0052",
+      "views": 2
+    },
+    {
+      "id": "HH-CAA-0010",
+      "views": 2
+    },
+    {
+      "id": "HH-IHC-0007",
+      "views": 2
+    },
+    {
+      "id": "HH-FRH-0055",
+      "views": 2
+    },
+    {
+      "id": "HH-HHC-0004",
+      "views": 2
+    },
+    {
+      "id": "HH-CAA-0003",
+      "views": 2
+    },
+    {
+      "id": "HH-FRH-0053",
+      "views": 2
+    },
+    {
+      "id": "HH-CAA-0006",
+      "views": 2
+    },
+    {
+      "id": "HH-FRH-0012",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0013",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0051",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0050",
+      "views": 1
+    },
+    {
+      "id": "HH-HHC-0003",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0008",
+      "views": 1
+    },
+    {
+      "id": "HH-CAA-0033",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0027",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0054",
+      "views": 1
+    },
+    {
+      "id": "HH-IHC-0015",
+      "views": 1
+    },
+    {
+      "id": "HH-CAA-0011",
+      "views": 1
+    },
+    {
+      "id": "HH-HHC-0002",
+      "views": 1
+    },
+    {
+      "id": "HH-CAA-0021",
+      "views": 1
+    },
+    {
+      "id": "HH-CAA-0028",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0034",
+      "views": 1
+    },
+    {
+      "id": "HH-HHC-0115",
+      "views": 1
+    },
+    {
+      "id": "HH-IHC-0006",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0047",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0023",
+      "views": 1
+    },
+    {
+      "id": "HH-IHC-0011",
+      "views": 1
+    },
+    {
+      "id": "HH-EGC-0016",
+      "views": 1
+    },
+    {
+      "id": "HH-EGC-0001",
+      "views": 1
+    },
+    {
+      "id": "HH-IHC-0010",
+      "views": 1
+    },
+    {
+      "id": "HH-CAA-0029",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0039",
+      "views": 1
+    },
+    {
+      "id": "L030",
+      "views": 1
+    },
+    {
+      "id": "HH-CAA-0032",
+      "views": 1
+    },
+    {
+      "id": "HH-CAA-0008",
+      "views": 1
+    },
+    {
+      "id": "HH-FRH-0002",
+      "views": 1
+    }
+  ],
+  "top_searches": [
+    {
+      "q": "rankin",
+      "n": 2
+    },
+    {
+      "q": "barbar",
+      "n": 1
+    },
+    {
+      "q": "suicide",
+      "n": 1
+    }
+  ],
+  "zero_result_searches": [],
+  "downloads_by_collection": [],
+  "pageviews_by_page": [
+    {
+      "page": "index.html",
+      "n": 40
+    },
+    {
+      "page": "gallery.html",
+      "n": 2
+    }
+  ],
+  "by_country": [
+    {
+      "country": "CA",
+      "n": 152
+    },
+    {
+      "country": "US",
+      "n": 33
+    },
+    {
+      "country": "GB",
+      "n": 7
+    },
+    {
+      "country": "RO",
+      "n": 1
+    },
+    {
+      "country": "FR",
+      "n": 1
+    }
+  ]
+}
